@@ -69,7 +69,7 @@ python main.py [username]
 - `clear` - Clear screen
 - `exit` - Exit messenger
 
-#### Web Interface
+#### Web Interface (Local Version)
 ```cmd
 cd C:\LAN_Messenger
 venv\Scripts\activate
@@ -77,6 +77,27 @@ python web_server.py
 ```
 
 Then open your browser to: `http://localhost:5000`
+
+### Full-Featured Web Version (New!)
+```cmd
+cd C:\LAN_Messenger
+venv\Scripts\activate
+python web_full.py
+```
+
+Or simply run:
+```cmd
+run_web_full.bat
+```
+
+Then open your browser to: `http://localhost:5000`
+
+This version includes:
+- Real-time messaging with WebSockets
+- File sharing capabilities
+- Audio/video calling using WebRTC
+- User presence indicators
+- Works in any modern browser
 
 ## 🔧 Network Configuration
 
@@ -96,18 +117,24 @@ The messenger uses the following ports:
 ```
 LAN_Messenger/
 ├── main.py                    # CLI interface
-├── web_server.py              # Web interface
+├── web_server.py              # Web interface (LAN only)
+├── web_full.py                # Full-featured web version with WebSockets
 ├── network_manager.py         # Core networking
 ├── message_storage.py         # Message and file storage
 ├── audio_video.py             # Audio/video communication
 ├── requirements.txt           # Python dependencies
-├── VERCEL_DEPLOYMENT_GUIDE.md # Guide for Vercel deployment
+├── run_web_full.bat           # Script to run full web version
+├── vercel.json                # Vercel deployment configuration
+├── vercel_full.py             # Vercel entry point for full web version
 ├── templates/
-│   └── index.html             # Web UI template
+│   ├── index.html             # Basic web UI template
+│   └── full_index.html        # Full-featured web UI with WebRTC
+├── api/
+│   └── index.py               # Serverless API endpoints for Vercel
 ├── data/
 │   ├── messages.json          # Message history
 │   └── files/                 # Received files
-├── vercel_deployment/         # Files for Vercel deployment
+├── vercel_deployment/         # Files for simple Vercel deployment
 │   ├── app.py                 # Simplified app for Vercel
 │   ├── vercel.json            # Vercel configuration
 │   ├── requirements.txt       # Dependencies for Vercel

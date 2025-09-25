@@ -1,5 +1,11 @@
-pyaudio
-opencv-python
-numpy
-flask
-flask-socketio
+flask==2.3.3
+flask-socketio==5.3.6
+python-socketio==5.10.0
+eventlet==0.33.3
+gunicorn==21.2.0
+pyaudio==0.2.13; platform_system != "Linux"
+opencv-python==4.9.0.80; platform_system != "Linux"
+numpy==1.26.4
+werkzeug==2.3.7
+python-engineio==4.8.0
+requests==2.31.0

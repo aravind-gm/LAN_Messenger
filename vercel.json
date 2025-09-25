@@ -2,14 +2,29 @@
   "version": 2,
   "builds": [
     {
-      "src": "web_vercel.py",
+      "src": "web_full.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "api/index.py",
       "use": "@vercel/python"
     }
   ],
   "routes": [
     {
+      "src": "/static/(.*)",
+      "dest": "/static/$1"
+    },
+    {
+      "src": "/socket.io/(.*)",
+      "dest": "web_full.py"
+    },
+    {
       "src": "/(.*)",
-      "dest": "web_vercel.py"
+      "dest": "web_full.py"
     }
-  ]
+  ],
+  "env": {
+    "PYTHONUNBUFFERED": "1"
+  }
 }

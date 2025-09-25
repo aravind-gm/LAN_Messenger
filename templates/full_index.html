@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAN Messenger - Web Edition</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/socket.io@4/dist/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            padding-bottom: 56px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .navbar {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        #login-container {
+            max-width: 500px;
+            margin: 100px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            background-color: white;
+        }
+        
+        #messenger-container {
+            display: none;
+            flex: 1;
+            height: calc(100vh - 56px);
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            background-color: white;
+            border-right: 1px solid #dee2e6;
+            overflow-y: auto;
+            height: calc(100vh - 56px);
+        }
+        
+        .user-item {
+            padding: 10px 15px;
+            border-bottom: 1px solid #f1f1f1;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .user-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .user-item.active {
+            background-color: #e9ecef;
+            border-left: 4px solid #3498db;
+        }
+        
+        .user-item .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .status-online {
+            background-color: #2ecc71;
+        }
+        
+        .status-offline {
+            background-color: #95a5a6;
+        }
+        
+        #message-container {
+            height: calc(100vh - 158px);
+            overflow-y: auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 70%;
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .message.sent {
+            background-color: #3498db;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message.received {
+            background-color: #f1f1f1;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message.system {
+            background-color: #f8f9fa;
+            border: 1px dashed #ced4da;
+            max-width: 90%;
+            margin: 10px auto;
+            text-align: center;
+            color: #6c757d;
+        }
+        
+        .message-info {
+            font-size: 12px;
+            color: rgba(0, 0, 0, 0.5);
+            margin-bottom: 5px;
+        }
+        
+        .message.sent .message-info {
+            color: rgba(255, 255, 255, 0.8);
+            text-align: right;
+        }
+        
+        .message-time {
+            font-size: 10px;
+            position: absolute;
+            bottom: 5px;
+            right: 10px;
+            opacity: 0.7;
+        }
+        
+        #input-container {
+            background-color: white;
+            border-top: 1px solid #dee2e6;
+            padding: 15px;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+        }
+        
+        .file-message {
+            background-color: #e3f2fd;
+            border-radius: 10px;
+            padding: 10px;
+            margin: 5px 0;
+        }
+        
+        .file-icon {
+            margin-right: 10px;
+            font-size: 20px;
+        }
+        
+        #call-container {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 800px;
+            height: 80vh;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            border-radius: 10px;
+            display: none;
+            flex-direction: column;
+            color: white;
+        }
+        
+        #call-header {
+            padding: 10px;
+            border-bottom: 1px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        #video-container {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        
+        #local-video {
+            width: 200px;
+            height: 150px;
+            border: 2px solid #3498db;
+            border-radius: 5px;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1001;
+        }
+        
+        #remote-video {
+            max-width: 100%;
+            max-height: 80%;
+            border-radius: 5px;
+        }
+        
+        #call-controls {
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        
+        .call-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        
+        .call-button.end-call {
+            background-color: #e74c3c;
+        }
+        
+        .call-button.mute {
+            background-color: #555;
+        }
+        
+        .call-button.video {
+            background-color: #555;
+        }
+        
+        .call-notification {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: none;
+            z-index: 1002;
+        }
+        
+        .nav-pills .nav-link.active {
+            background-color: #3498db;
+        }
+        
+        .direct-message-header {
+            background-color: #f8f9fa;
+            padding: 10px 15px;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Container -->
+    <div id="login-container" class="container">
+        <h2 class="text-center mb-4">LAN Messenger - Web Edition</h2>
+        <div class="card">
+            <div class="card-body">
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" placeholder="Enter your username" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Join Chat</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messenger Container -->
+    <div id="messenger-container" class="container-fluid">
+        <div class="row h-100">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 p-0 sidebar">
+                <div class="p-3 border-bottom">
+                    <h5>Users Online</h5>
+                    <small class="text-muted" id="user-count">0 users</small>
+                </div>
+                <div class="nav flex-column nav-pills" id="user-list">
+                    <!-- User list will be populated here -->
+                    <div class="user-item" data-id="everyone">
+                        <span class="status-indicator status-online"></span>
+                        <span class="user-name">Everyone (Broadcast)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Chat Area -->
+            <div class="col-md-9 col-lg-10 p-0">
+                <div class="direct-message-header" id="chat-header">
+                    Chat with Everyone
+                </div>
+                <div id="message-container">
+                    <!-- Messages will be populated here -->
+                    <div class="message system">
+                        Welcome to LAN Messenger Web Edition!
+                    </div>
+                </div>
+                
+                <div id="input-container">
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <form id="message-form">
+                                    <div class="input-group">
+                                        <input type="text" id="message-input" class="form-control" placeholder="Type a message...">
+                                        <button type="button" class="btn btn-outline-secondary" id="file-button">
+                                            <i class="bi bi-paperclip"></i>
+                                        </button>
+                                        <button type="submit" class="btn btn-primary">Send</button>
+                                    </div>
+                                    <input type="file" id="file-input" style="display:none">
+                                </form>
+                                <div class="d-flex justify-content-end mt-2">
+                                    <button id="call-audio-btn" class="btn btn-sm btn-outline-success me-2">
+                                        <i class="bi bi-telephone"></i> Audio Call
+                                    </button>
+                                    <button id="call-video-btn" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-camera-video"></i> Video Call
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call Container -->
+    <div id="call-container">
+        <div id="call-header">
+            <span id="call-title">Call with <span id="call-partner"></span></span>
+            <button id="close-call" class="btn btn-sm btn-outline-light">×</button>
+        </div>
+        <div id="video-container">
+            <video id="remote-video" autoplay></video>
+            <video id="local-video" autoplay muted></video>
+        </div>
+        <div id="call-controls">
+            <div class="call-button mute" id="toggle-audio">
+                <i class="bi bi-mic"></i>
+            </div>
+            <div class="call-button video" id="toggle-video">
+                <i class="bi bi-camera-video"></i>
+            </div>
+            <div class="call-button end-call" id="end-call">
+                <i class="bi bi-telephone-x"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call Notification -->
+    <div id="call-notification" class="call-notification">
+        <div class="mb-2">
+            <span id="caller-name"></span> is calling you...
+        </div>
+        <div class="d-flex justify-content-center">
+            <button id="accept-call" class="btn btn-success me-2">Accept</button>
+            <button id="reject-call" class="btn btn-danger">Reject</button>
+        </div>
+    </div>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <!-- JavaScript -->
+    <script>
+        // Global variables
+        let socket = null;
+        let currentUserId = null;
+        let currentUsername = null;
+        let selectedUserId = "everyone";
+        let selectedUsername = "Everyone";
+        let userList = {};
+        let pc = null; // WebRTC peer connection
+        let localStream = null;
+        let remoteStream = null;
+        let callActive = false;
+        let callType = 'audio';
+        let callPartnerId = null;
+        let callPartnerName = null;
+
+        // DOM Elements
+        const loginContainer = document.getElementById('login-container');
+        const loginForm = document.getElementById('login-form');
+        const usernameInput = document.getElementById('username');
+        const messengerContainer = document.getElementById('messenger-container');
+        const userListElement = document.getElementById('user-list');
+        const userCountElement = document.getElementById('user-count');
+        const messageContainer = document.getElementById('message-container');
+        const messageForm = document.getElementById('message-form');
+        const messageInput = document.getElementById('message-input');
+        const fileButton = document.getElementById('file-button');
+        const fileInput = document.getElementById('file-input');
+        const chatHeader = document.getElementById('chat-header');
+        const callAudioButton = document.getElementById('call-audio-btn');
+        const callVideoButton = document.getElementById('call-video-btn');
+        const callContainer = document.getElementById('call-container');
+        const callPartnerElement = document.getElementById('call-partner');
+        const callTitle = document.getElementById('call-title');
+        const localVideo = document.getElementById('local-video');
+        const remoteVideo = document.getElementById('remote-video');
+        const toggleAudio = document.getElementById('toggle-audio');
+        const toggleVideo = document.getElementById('toggle-video');
+        const endCall = document.getElementById('end-call');
+        const closeCall = document.getElementById('close-call');
+        const callNotification = document.getElementById('call-notification');
+        const callerNameElement = document.getElementById('caller-name');
+        const acceptCall = document.getElementById('accept-call');
+        const rejectCall = document.getElementById('reject-call');
+
+        // Initialize Socket.IO
+        function initializeSocket() {
+            socket = io();
+
+            // Socket.IO events
+            socket.on('connect', () => {
+                console.log('Connected to server');
+                addSystemMessage('Connected to server');
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Disconnected from server');
+                addSystemMessage('Disconnected from server');
+            });
+
+            socket.on('registration_successful', (data) => {
+                console.log('Registration successful', data);
+                currentUserId = data.user_id;
+                currentUsername = data.username;
+                loginContainer.style.display = 'none';
+                messengerContainer.style.display = 'flex';
+                addSystemMessage(`Welcome to LAN Messenger Web Edition, ${currentUsername}!`);
+                
+                // Request user list
+                socket.emit('get_user_list');
+                
+                // Start heartbeat
+                setInterval(() => {
+                    if (currentUserId) {
+                        socket.emit('heartbeat', { user_id: currentUserId });
+                    }
+                }, 30000);
+            });
+
+            socket.on('error', (data) => {
+                console.error('Server error:', data.message);
+                alert('Error: ' + data.message);
+            });
+
+            socket.on('system_message', (data) => {
+                addSystemMessage(data.message);
+            });
+
+            socket.on('user_joined', (data) => {
+                addSystemMessage(`${data.username} has joined the chat`);
+            });
+
+            socket.on('user_left', (data) => {
+                addSystemMessage(`${data.username} has left the chat${data.reason ? ' (' + data.reason + ')' : ''}`);
+            });
+
+            socket.on('user_list', (data) => {
+                updateUserList(data.users);
+            });
+
+            socket.on('new_message', (data) => {
+                receiveMessage(data);
+            });
+
+            socket.on('message_sent', (data) => {
+                console.log('Message sent confirmation:', data);
+            });
+
+            socket.on('file_sent', (data) => {
+                console.log('File sent confirmation:', data);
+            });
+
+            // WebRTC signaling events
+            socket.on('webrtc_offer', handleWebRTCOffer);
+            socket.on('webrtc_answer', handleWebRTCAnswer);
+            socket.on('webrtc_ice_candidate', handleWebRTCIceCandidate);
+            
+            // Call events
+            socket.on('call_request', handleCallRequest);
+            socket.on('call_outgoing', handleCallOutgoing);
+            socket.on('call_response', handleCallResponse);
+            socket.on('call_ended', handleCallEnded);
+        }
+
+        // Login form submission
+        loginForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const username = usernameInput.value.trim();
+            if (username) {
+                socket.emit('register_user', { username });
+            }
+        });
+
+        // Message form submission
+        messageForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const message = messageInput.value.trim();
+            if (message) {
+                sendMessage(message);
+                messageInput.value = '';
+            }
+        });
+
+        // File button click
+        fileButton.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                sendFile(file);
+                fileInput.value = '';
+            }
+        });
+
+        // Call buttons
+        callAudioButton.addEventListener('click', () => {
+            if (selectedUserId !== 'everyone') {
+                startCall('audio');
+            } else {
+                alert('Cannot start a call with everyone. Please select a specific user.');
+            }
+        });
+
+        callVideoButton.addEventListener('click', () => {
+            if (selectedUserId !== 'everyone') {
+                startCall('video');
+            } else {
+                alert('Cannot start a call with everyone. Please select a specific user.');
+            }
+        });
+
+        // Call control buttons
+        endCall.addEventListener('click', () => {
+            endCurrentCall();
+        });
+
+        closeCall.addEventListener('click', () => {
+            endCurrentCall();
+        });
+
+        toggleAudio.addEventListener('click', () => {
+            if (localStream) {
+                const audioTracks = localStream.getAudioTracks();
+                if (audioTracks.length > 0) {
+                    const track = audioTracks[0];
+                    track.enabled = !track.enabled;
+                    toggleAudio.style.backgroundColor = track.enabled ? '#555' : '#e74c3c';
+                }
+            }
+        });
+
+        toggleVideo.addEventListener('click', () => {
+            if (localStream) {
+                const videoTracks = localStream.getVideoTracks();
+                if (videoTracks.length > 0) {
+                    const track = videoTracks[0];
+                    track.enabled = !track.enabled;
+                    toggleVideo.style.backgroundColor = track.enabled ? '#555' : '#e74c3c';
+                    localVideo.style.display = track.enabled ? 'block' : 'none';
+                }
+            }
+        });
+
+        // Call notification buttons
+        acceptCall.addEventListener('click', () => {
+            answerCall(true);
+        });
+
+        rejectCall.addEventListener('click', () => {
+            answerCall(false);
+        });
+
+        // Helper functions
+        function updateUserList(users) {
+            // Update user count
+            userCountElement.textContent = `${users.length} users`;
+            
+            // Store user list
+            userList = {};
+            users.forEach(user => {
+                userList[user.id] = user;
+            });
+            
+            // Update user list UI
+            const everyoneItem = userListElement.querySelector('[data-id="everyone"]');
+            userListElement.innerHTML = '';
+            userListElement.appendChild(everyoneItem);
+            
+            users.forEach(user => {
+                if (user.id !== currentUserId) {
+                    const userItem = document.createElement('div');
+                    userItem.className = 'user-item nav-link';
+                    userItem.dataset.id = user.id;
+                    
+                    // Status indicator
+                    const statusIndicator = document.createElement('span');
+                    statusIndicator.className = `status-indicator status-${user.status || 'online'}`;
+                    
+                    // Username
+                    const userName = document.createElement('span');
+                    userName.className = 'user-name';
+                    userName.textContent = user.username;
+                    
+                    userItem.appendChild(statusIndicator);
+                    userItem.appendChild(userName);
+                    
+                    // Add click event
+                    userItem.addEventListener('click', () => {
+                        selectUser(user.id, user.username);
+                    });
+                    
+                    userListElement.appendChild(userItem);
+                }
+            });
+            
+            // Set active user if selected
+            if (selectedUserId) {
+                const selectedItem = userListElement.querySelector(`[data-id="${selectedUserId}"]`);
+                if (selectedItem) {
+                    selectedItem.classList.add('active');
+                }
+            }
+        }
+        
+        function selectUser(userId, username) {
+            // Remove active class from all user items
+            const userItems = userListElement.querySelectorAll('.user-item');
+            userItems.forEach(item => item.classList.remove('active'));
+            
+            // Add active class to selected user
+            const selectedItem = userListElement.querySelector(`[data-id="${userId}"]`);
+            if (selectedItem) {
+                selectedItem.classList.add('active');
+            }
+            
+            // Update selected user
+            selectedUserId = userId;
+            selectedUsername = username;
+            chatHeader.textContent = `Chat with ${selectedUsername}`;
+            
+            // Update call buttons visibility
+            const callButtons = document.getElementById('call-audio-btn').parentElement;
+            if (selectedUserId === 'everyone') {
+                callButtons.style.display = 'none';
+            } else {
+                callButtons.style.display = 'flex';
+            }
+        }
+
+        function addSystemMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.className = 'message system';
+            messageElement.textContent = message;
+            messageContainer.appendChild(messageElement);
+            scrollToBottom();
+        }
+
+        function sendMessage(content) {
+            socket.emit('send_message', {
+                user_id: currentUserId,
+                recipient_id: selectedUserId === 'everyone' ? null : selectedUserId,
+                content: content
+            });
+            
+            // Add message to UI
+            if (selectedUserId === 'everyone') {
+                addMessageToUI({
+                    type: 'public',
+                    sender: currentUsername,
+                    sender_id: currentUserId,
+                    content: content,
+                    timestamp: new Date().toISOString()
+                }, true);
+            } else {
+                addMessageToUI({
+                    type: 'private',
+                    sender: currentUsername,
+                    sender_id: currentUserId,
+                    recipient: selectedUsername,
+                    recipient_id: selectedUserId,
+                    content: content,
+                    timestamp: new Date().toISOString()
+                }, true);
+            }
+        }
+
+        function sendFile(file) {
+            // Check file size
+            if (file.size > 50 * 1024 * 1024) { // 50MB limit
+                alert('File size exceeds 50MB limit');
+                return;
+            }
+            
+            // Create a message indicating file upload in progress
+            const uploadMessage = addMessageToUI({
+                type: selectedUserId === 'everyone' ? 'public' : 'private',
+                sender: currentUsername,
+                sender_id: currentUserId,
+                content: `Uploading ${file.name}...`,
+                timestamp: new Date().toISOString()
+            }, true);
+            
+            // Read file as base64
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                // Remove 'data:*/*;base64,' prefix
+                const base64Data = event.target.result.split(',')[1];
+                
+                // Send file data
+                socket.emit('send_file', {
+                    user_id: currentUserId,
+                    recipient_id: selectedUserId === 'everyone' ? null : selectedUserId,
+                    filename: file.name,
+                    file_data: base64Data
+                });
+                
+                // Update upload message
+                uploadMessage.textContent = `File: ${file.name} (sent)`;
+            };
+            
+            reader.onerror = (error) => {
+                console.error('Error reading file:', error);
+                alert('Error reading file');
+                
+                // Update upload message
+                uploadMessage.textContent = `Error uploading ${file.name}`;
+            };
+            
+            // Read file as data URL
+            reader.readAsDataURL(file);
+        }
+
+        function receiveMessage(data) {
+            // Add message to UI
+            addMessageToUI(data, false);
+        }
+
+        function addMessageToUI(message, isSent) {
+            const messageElement = document.createElement('div');
+            
+            // Determine message type
+            if (message.type === 'system') {
+                messageElement.className = 'message system';
+                messageElement.textContent = message.content;
+            } else if (message.type === 'public' || message.type === 'public_file') {
+                if (isSent || message.sender_id === currentUserId) {
+                    messageElement.className = 'message sent';
+                } else {
+                    messageElement.className = 'message received';
+                }
+                
+                // Add sender info
+                const senderInfo = document.createElement('div');
+                senderInfo.className = 'message-info';
+                senderInfo.textContent = isSent ? 'You' : message.sender;
+                messageElement.appendChild(senderInfo);
+                
+                // Add content
+                if (message.type === 'public_file') {
+                    const fileContainer = document.createElement('div');
+                    fileContainer.className = 'file-message';
+                    
+                    const fileIcon = document.createElement('i');
+                    fileIcon.className = 'bi bi-file-earmark file-icon';
+                    
+                    const fileName = document.createElement('span');
+                    fileName.textContent = message.file_info.name;
+                    
+                    const fileLink = document.createElement('a');
+                    fileLink.href = `/download/${message.file_info.saved_name}`;
+                    fileLink.target = '_blank';
+                    fileLink.className = 'btn btn-sm btn-outline-primary ms-2';
+                    fileLink.textContent = 'Download';
+                    
+                    fileContainer.appendChild(fileIcon);
+                    fileContainer.appendChild(fileName);
+                    fileContainer.appendChild(fileLink);
+                    
+                    messageElement.appendChild(fileContainer);
+                } else {
+                    messageElement.appendChild(document.createTextNode(message.content));
+                }
+            } else if (message.type === 'private' || message.type === 'private_file') {
+                if (isSent || message.sender_id === currentUserId) {
+                    messageElement.className = 'message sent';
+                    
+                    const recipientInfo = document.createElement('div');
+                    recipientInfo.className = 'message-info';
+                    recipientInfo.textContent = `To: ${message.recipient}`;
+                    messageElement.appendChild(recipientInfo);
+                } else {
+                    messageElement.className = 'message received';
+                    
+                    const senderInfo = document.createElement('div');
+                    senderInfo.className = 'message-info';
+                    senderInfo.textContent = `From: ${message.sender}`;
+                    messageElement.appendChild(senderInfo);
+                }
+                
+                // Add content
+                if (message.type === 'private_file') {
+                    const fileContainer = document.createElement('div');
+                    fileContainer.className = 'file-message';
+                    
+                    const fileIcon = document.createElement('i');
+                    fileIcon.className = 'bi bi-file-earmark file-icon';
+                    
+                    const fileName = document.createElement('span');
+                    fileName.textContent = message.file_info.name;
+                    
+                    const fileLink = document.createElement('a');
+                    fileLink.href = `/download/${message.file_info.saved_name}`;
+                    fileLink.target = '_blank';
+                    fileLink.className = 'btn btn-sm btn-outline-primary ms-2';
+                    fileLink.textContent = 'Download';
+                    
+                    fileContainer.appendChild(fileIcon);
+                    fileContainer.appendChild(fileName);
+                    fileContainer.appendChild(fileLink);
+                    
+                    messageElement.appendChild(fileContainer);
+                } else {
+                    messageElement.appendChild(document.createTextNode(message.content));
+                }
+            }
+            
+            // Add timestamp
+            if (message.timestamp) {
+                const time = new Date(message.timestamp);
+                const timeElement = document.createElement('div');
+                timeElement.className = 'message-time';
+                timeElement.textContent = time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                messageElement.appendChild(timeElement);
+            }
+            
+            messageContainer.appendChild(messageElement);
+            scrollToBottom();
+            
+            return messageElement;
+        }
+
+        function scrollToBottom() {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        // WebRTC functions
+        async function startCall(type) {
+            try {
+                // Set call type
+                callType = type;
+                callPartnerId = selectedUserId;
+                callPartnerName = selectedUsername;
+                
+                // Request media
+                const constraints = {
+                    audio: true,
+                    video: type === 'video'
+                };
+                
+                localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                localVideo.srcObject = localStream;
+                
+                // Create peer connection
+                createPeerConnection();
+                
+                // Add tracks
+                localStream.getTracks().forEach(track => {
+                    pc.addTrack(track, localStream);
+                });
+                
+                // Send call request to server
+                socket.emit('start_call', {
+                    user_id: currentUserId,
+                    target_id: callPartnerId,
+                    type: callType
+                });
+                
+                // Update UI
+                callContainer.style.display = 'flex';
+                callPartnerElement.textContent = callPartnerName;
+                callTitle.textContent = `Calling ${callPartnerName}...`;
+            } catch (error) {
+                console.error('Error starting call:', error);
+                alert('Error starting call: ' + error.message);
+                endCurrentCall();
+            }
+        }
+
+        function createPeerConnection() {
+            const configuration = {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            };
+            
+            pc = new RTCPeerConnection(configuration);
+            
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit('webrtc_ice_candidate', {
+                        candidate: event.candidate,
+                        target_id: callPartnerId
+                    });
+                }
+            };
+            
+            pc.ontrack = (event) => {
+                remoteStream = event.streams[0];
+                remoteVideo.srcObject = remoteStream;
+            };
+            
+            pc.onconnectionstatechange = (event) => {
+                if (pc.connectionState === 'connected') {
+                    callActive = true;
+                    callTitle.textContent = `Call with ${callPartnerName}`;
+                }
+            };
+        }
+
+        async function createOffer() {
+            try {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                
+                socket.emit('webrtc_offer', {
+                    offer: pc.localDescription,
+                    target_id: callPartnerId
+                });
+            } catch (error) {
+                console.error('Error creating offer:', error);
+                endCurrentCall();
+            }
+        }
+
+        async function handleWebRTCOffer(data) {
+            if (callActive || !callPartnerId) return;
+            
+            try {
+                if (!pc) createPeerConnection();
+                
+                await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+                
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                
+                socket.emit('webrtc_answer', {
+                    answer: pc.localDescription,
+                    target_id: callPartnerId
+                });
+            } catch (error) {
+                console.error('Error handling offer:', error);
+                endCurrentCall();
+            }
+        }
+
+        async function handleWebRTCAnswer(data) {
+            if (!pc) return;
+            
+            try {
+                await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            } catch (error) {
+                console.error('Error handling answer:', error);
+                endCurrentCall();
+            }
+        }
+
+        async function handleWebRTCIceCandidate(data) {
+            if (!pc) return;
+            
+            try {
+                await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
+            } catch (error) {
+                console.error('Error adding ICE candidate:', error);
+            }
+        }
+
+        function handleCallRequest(data) {
+            // Show call notification
+            callPartnerId = data.caller_id;
+            callPartnerName = data.caller_name;
+            callType = data.call_type;
+            
+            callerNameElement.textContent = callPartnerName;
+            callNotification.style.display = 'block';
+        }
+
+        function handleCallOutgoing(data) {
+            callPartnerId = data.target_id;
+            callPartnerName = data.target_name;
+            callType = data.call_type;
+            
+            // Create WebRTC offer
+            createOffer();
+        }
+
+        async function answerCall(accept) {
+            callNotification.style.display = 'none';
+            
+            // Send response to server
+            socket.emit('call_response', {
+                user_id: currentUserId,
+                caller_id: callPartnerId,
+                accepted: accept
+            });
+            
+            if (accept) {
+                try {
+                    // Request media
+                    const constraints = {
+                        audio: true,
+                        video: callType === 'video'
+                    };
+                    
+                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    localVideo.srcObject = localStream;
+                    
+                    // Create peer connection if not exists
+                    if (!pc) createPeerConnection();
+                    
+                    // Add tracks
+                    localStream.getTracks().forEach(track => {
+                        pc.addTrack(track, localStream);
+                    });
+                    
+                    // Update UI
+                    callContainer.style.display = 'flex';
+                    callPartnerElement.textContent = callPartnerName;
+                } catch (error) {
+                    console.error('Error accepting call:', error);
+                    alert('Error accepting call: ' + error.message);
+                    endCurrentCall();
+                }
+            } else {
+                // Reset call state
+                callPartnerId = null;
+                callPartnerName = null;
+                callType = null;
+            }
+        }
+
+        function handleCallResponse(data) {
+            if (data.accepted) {
+                // Call accepted, continue with WebRTC
+                callActive = true;
+                callTitle.textContent = `Call with ${callPartnerName}`;
+            } else {
+                // Call rejected
+                alert(`${data.responder_name} rejected the call`);
+                endCurrentCall();
+            }
+        }
+
+        function handleCallEnded(data) {
+            alert(`Call ended by ${data.by_username}`);
+            endCurrentCall();
+        }
+
+        function endCurrentCall() {
+            // Send end call request
+            if (callPartnerId) {
+                socket.emit('end_call', {
+                    user_id: currentUserId,
+                    target_id: callPartnerId
+                });
+            }
+            
+            // Close WebRTC connection
+            if (pc) {
+                pc.close();
+                pc = null;
+            }
+            
+            // Stop media streams
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+            
+            remoteStream = null;
+            
+            // Reset call state
+            callActive = false;
+            callPartnerId = null;
+            callPartnerName = null;
+            callType = null;
+            
+            // Update UI
+            callContainer.style.display = 'none';
+            callNotification.style.display = 'none';
+            localVideo.srcObject = null;
+            remoteVideo.srcObject = null;
+        }
+
+        // Initialize when document is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Socket.IO
+            initializeSocket();
+            
+            // Set up user list click events
+            const everyoneItem = userListElement.querySelector('[data-id="everyone"]');
+            everyoneItem.addEventListener('click', () => {
+                selectUser('everyone', 'Everyone');
+            });
+            
+            // Select "Everyone" by default
+            selectUser('everyone', 'Everyone');
+            
+            // Hide call buttons initially
+            document.getElementById('call-audio-btn').parentElement.style.display = 'none';
+        });
+    </script>
+</body>
+</html>
