@@ -19,6 +19,13 @@ A Python-based local area network messenger with CLI and web interfaces, support
 - Network access on the local LAN
 - Microphone and camera (optional, for audio/video features)
 
+### Web Demo
+
+A web demo version is available at:
+- [lan-messenger.vercel.app](https://lan-messenger.vercel.app) (Add your actual Vercel URL after deployment)
+
+⚠️ Note: The web version is for demonstration purposes only and lacks the full peer-to-peer functionality of the local version. See [VERCEL_DEPLOYMENT_GUIDE.md](VERCEL_DEPLOYMENT_GUIDE.md) for details.
+
 ### Installation
 
 1. **Clone or download the project**:
@@ -88,18 +95,28 @@ The messenger uses the following ports:
 
 ```
 LAN_Messenger/
-├── main.py              # CLI interface
-├── web_server.py        # Web interface
-├── network_manager.py   # Core networking
-├── message_storage.py   # Message and file storage
-├── audio_video.py       # Audio/video communication
-├── requirements.txt     # Python dependencies
+├── main.py                    # CLI interface
+├── web_server.py              # Web interface
+├── network_manager.py         # Core networking
+├── message_storage.py         # Message and file storage
+├── audio_video.py             # Audio/video communication
+├── requirements.txt           # Python dependencies
+├── VERCEL_DEPLOYMENT_GUIDE.md # Guide for Vercel deployment
 ├── templates/
-│   └── index.html      # Web UI template
+│   └── index.html             # Web UI template
 ├── data/
-│   ├── messages.json   # Message history
-│   └── files/          # Received files
-└── venv/               # Virtual environment
+│   ├── messages.json          # Message history
+│   └── files/                 # Received files
+├── vercel_deployment/         # Files for Vercel deployment
+│   ├── app.py                 # Simplified app for Vercel
+│   ├── vercel.json            # Vercel configuration
+│   ├── requirements.txt       # Dependencies for Vercel
+│   └── templates/             # Web templates for Vercel
+│       └── index.html         # Landing page
+├── .github/
+│   └── workflows/             # GitHub Actions workflows
+│       └── vercel-deploy.yml  # Automatic Vercel deployment
+└── venv/                      # Virtual environment
 ```
 
 ## 🎯 Testing Instructions
